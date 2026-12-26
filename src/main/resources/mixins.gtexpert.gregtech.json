@@ -10,6 +10,7 @@
   "server": [
   ],
   "client": [
-    "QuarkTechSuiteClientMixin"
+    "QuarkTechSuiteClientMixin",
+    "WidgetProspectingMapMixin"
   ]
 }
