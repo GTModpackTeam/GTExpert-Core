@@ -130,6 +130,12 @@ dependencies {
         runtimeOnly rfg.deobf("curse.maven:draconicadditions-314515:3514704")
     }
 
+    // Better Questing Unofficial 4.3.2
+    compileOnly rfg.deobf("curse.maven:better-questing-unofficial-629629:8097689")
+    if (project.debug_all.toBoolean()) {
+        runtimeOnly rfg.deobf("curse.maven:better-questing-unofficial-629629:8097689")
+    }
+
     // Avaritia: 3.3.0.48-hotfix7
     compileOnly rfg.deobf("curse.maven:avaritia-1-1x-unofficial-1165010:7939693")
     if (project.debug_all.toBoolean() || project.debug_avaritia.toBoolean()) {
