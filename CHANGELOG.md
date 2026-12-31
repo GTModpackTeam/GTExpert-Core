@@ -1,3 +1,10 @@
+# 2.7.9
+- Add BQu mixin to keep quest progress in sync across a party
+  - Completing a quest now completes it for every party member, including offline ones
+  - Existing differences are reconciled at login and on `/bq_user refresh`
+
+* * *
+
 # 2.7.8
 - Fix NAE2 MixinDualityInterface craftingList compatibility with AE2-UEL
 

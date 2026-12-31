@@ -13,19 +13,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import betterquesting.api.api.QuestingAPI;
 import betterquesting.api.questing.IQuest;
 import betterquesting.api.questing.party.IParty;
+import betterquesting.api.questing.tasks.ITask;
 import betterquesting.api2.storage.DBEntry;
 import betterquesting.network.handlers.NetBulkSync;
 import betterquesting.questing.QuestDatabase;
 import betterquesting.questing.party.PartyManager;
 
 /**
- * Mixin to reconcile party quest progress before a full quest sync is sent to a player.
- * <p>
- * Better Questing shares task progress with every party member (online or not), but quest completion is only
- * propagated to members that are online at the time. A member who was offline while the party completed a quest
- * chain therefore keeps the chain locked for themselves, and their active quest cache never picks it up.
- * Merging the party's completion info into the player before the bulk sync lets the normal passive quest check
- * complete the remaining chain on their next cache refresh.
+ * Reconciles party quest progress before a full sync is sent to a player (login, /bq_user refresh), for progress that
+ * already differs, e.g. from older saves or players who joined the party later.
  */
 @Mixin(value = NetBulkSync.class, remap = false)
 public class NetBulkSyncMixin {
@@ -44,19 +40,23 @@ public class NetBulkSyncMixin {
             IQuest quest = questEntry.getValue();
             if (quest.isComplete(playerID)) continue;
 
-            long completionTime = -1;
+            long completionTime = 0;
+            UUID source = null;
             for (UUID memberID : partyEntry.getValue().getMembers()) {
                 if (memberID.equals(playerID)) continue;
                 NBTTagCompound info = quest.getCompletionInfo(memberID);
-                if (info == null) continue;
-                long timestamp = info.getLong("timestamp");
-                if (timestamp > completionTime) completionTime = timestamp;
+                // Timestamp 0 is a repeatable quest that has been reset
+                if (info != null && info.getLong("timestamp") > completionTime) {
+                    completionTime = info.getLong("timestamp");
+                    source = memberID;
+                }
             }
+            if (source == null) continue;
 
-            // Ignore entries that were reset for a repeat (timestamp 0) instead of actually completed
-            if (completionTime > 0) {
-                quest.setComplete(playerID, completionTime);
+            for (DBEntry<ITask> task : quest.getTasks().getEntries()) {
+                if (task.getValue().isComplete(source)) task.getValue().setComplete(playerID);
             }
+            quest.setComplete(playerID, completionTime);
         }
 
         QuestDatabase.INSTANCE.invalidateBulkCache(playerID);
